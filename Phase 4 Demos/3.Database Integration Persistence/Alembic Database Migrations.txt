@@ -1,0 +1,1189 @@
+Alembic Database Migrations – Student Practical Guide
+
+1. Understand the problem first
+
+Imagine we are developing an E-Commerce application.
+
+Initially, our database contains two tables:
+
+customers
+
+id
+
+name
+
+email
+
+1
+
+Akash
+
+akash@gmail.com
+
+2
+
+Rahul
+
+rahul@gmail.com
+
+orders
+
+id
+
+customer_id
+
+status
+
+101
+
+1
+
+pending
+
+102
+
+2
+
+shipped
+
+Now the business asks for new features:
+
+Add a discount column to orders.
+
+Rename customer name to full_name.
+
+Add a channel column to orders.
+
+Keep all existing customer and order records safe.
+
+What is the problem without Alembic?
+
+A developer might manually execute:
+
+ALTER TABLE orders ADD COLUMN discount DECIMAL(10,2);
+
+But another developer might forget to execute this SQL.
+
+Now two developers have different database structures.
+
+Solution: Alembic maintains database changes as version-controlled migration files.
+
+Think of it this way:
+
+SQLAlchemy Model = Describes the table.
+
+Alembic Revision = Describes the database change.
+
+Upgrade = Apply the change.
+
+Downgrade = Undo the change.
+
+Head = Latest revision.
+
+alembic_version = Records the last applied revision.
+
+PART 1 – SETUP
+
+2. Start MySQL using Docker
+
+Make sure Docker Desktop is running.
+
+Download the MySQL image:
+
+docker pull mysql:8.0
+
+Create the container:
+
+docker run -d --name mysql-container -e MYSQL_ROOT_PASSWORD=root123 -e MYSQL_DATABASE=ecommerce -p 3306:3306 mysql:8.0
+
+Verify:
+
+docker ps
+
+Connect to MySQL:
+
+docker exec -it mysql-container mysql -uroot -p
+
+Enter:
+
+root123
+
+Select the database:
+
+USE ecommerce;
+
+Check the database:
+
+SHOW DATABASES;
+
+3. Create a Python project
+
+Create a project directory:
+
+mkdir ecommerce-project
+cd ecommerce-project
+
+Create a virtual environment:
+
+python -m venv venv
+
+Activate it.
+
+Windows:
+
+venv\Scripts\activate
+
+Ubuntu:
+
+source venv/bin/activate
+
+Install required packages:
+
+pip install fastapi uvicorn sqlalchemy pymysql alembic
+
+Check installation:
+
+pip list
+
+4. Create the project structure
+
+Create the following folders and files:
+
+ecommerce-project/
+│
+├── app/
+│   ├── __init__.py
+│   ├── database.py
+│   └── models.py
+│
+├── alembic/
+│
+├── alembic.ini
+│
+└── requirements.txt
+
+The alembic/ folder and alembic.ini will be created by Alembic in the next step.
+
+Save installed dependencies:
+
+pip freeze > requirements.txt
+
+5. Create database.py
+
+File: app/database.py
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+DATABASE_URL = (
+    "mysql+pymysql://root:root123@localhost:3306/ecommerce"
+)
+
+engine = create_engine(
+    DATABASE_URL,
+    echo=True
+)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
+
+Explanation
+
+create_engine() creates a connection engine.
+
+SessionLocal creates database sessions.
+
+Base is the parent class for SQLAlchemy models.
+
+Note: This is a classroom connection example. In a real project, keep credentials in environment variables rather than committing them to Git.
+
+6. Create SQLAlchemy models
+
+File: app/models.py
+
+We will create two tables:
+
+Customer
+
+Order
+
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    ForeignKey
+)
+
+from sqlalchemy.orm import relationship
+
+from app.database import Base
+
+
+class Customer(Base):
+
+    __tablename__ = "customers"
+
+    id = Column(Integer, primary_key=True)
+
+    name = Column(String(100), nullable=False)
+
+    email = Column(
+        String(100),
+        unique=True,
+        nullable=False
+    )
+
+    orders = relationship(
+        "Order",
+        back_populates="customer"
+    )
+
+
+class Order(Base):
+
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True)
+
+    customer_id = Column(
+        Integer,
+        ForeignKey("customers.id"),
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        nullable=False,
+        default="pending"
+    )
+
+    customer = relationship(
+        "Customer",
+        back_populates="orders"
+    )
+
+Explanation
+
+Customer represents the customers table.
+
+Order represents the orders table.
+
+The customer_id column establishes a foreign key relationship.
+
+Important: We are describing the database structure using Python classes. We will let Alembic create the actual tables.
+
+7. Initialize Alembic
+
+Execute:
+
+alembic init alembic
+
+Alembic creates:
+
+ecommerce-project/
+│
+├── app/
+│   ├── database.py
+│   └── models.py
+│
+├── alembic/
+│   ├── versions/
+│   ├── env.py
+│   ├── README
+│   └── script.py.mako
+│
+└── alembic.ini
+
+What are these files?
+
+File
+
+Responsibility
+
+env.py
+
+Database connection and model metadata
+
+versions/
+
+Stores migration files
+
+script.py.mako
+
+Template for new revisions
+
+alembic.ini
+
+Alembic configuration
+
+Important: Run alembic init only once per project.
+
+8. Configure the database connection
+
+We will configure Alembic to read the database URL from an environment variable.
+
+First, set the environment variable.
+
+Windows PowerShell:
+
+$env:DATABASE_URL="mysql+pymysql://root:root123@localhost:3306/ecommerce"
+
+Windows CMD:
+
+set DATABASE_URL=mysql+pymysql://root:root123@localhost:3306/ecommerce
+
+Ubuntu:
+
+export DATABASE_URL="mysql+pymysql://root:root123@localhost:3306/ecommerce"
+
+Keep this terminal open while executing the following migration commands.
+
+Open alembic.ini.
+
+Find:
+
+sqlalchemy.url = driver://user:pass@localhost/dbname
+
+Replace it with:
+
+sqlalchemy.url =
+
+Now open alembic/env.py.
+
+Find the imports and configuration section. Add:
+
+import os
+
+from app.models import Base
+
+config = context.config
+
+config.set_main_option(
+    "sqlalchemy.url",
+    os.environ["DATABASE_URL"]
+)
+
+target_metadata = Base.metadata
+
+Make sure the existing from alembic import context import is retained.
+
+Why target_metadata?
+
+target_metadata = Base.metadata
+
+It tells Alembic where to find the SQLAlchemy table definitions.
+
+Without this, Alembic cannot properly compare our models with the database.
+
+Important: Import every model into env.py, directly or through a central models package, so Alembic knows about every table.
+
+PART 2 – CREATE AND APPLY MIGRATIONS
+
+9. Generate the first migration
+
+We have created Customer and Order models.
+
+Now execute:
+
+alembic revision --autogenerate -m "create customers and orders"
+
+Expected output will be similar to:
+
+Detected added table 'customers'
+Detected added table 'orders'
+
+Generating alembic/versions/
+xxxx_create_customers_and_orders.py
+... done
+
+Open the generated file inside:
+
+alembic/versions/
+
+You should see a structure similar to:
+
+from alembic import op
+import sqlalchemy as sa
+
+revision = "generated_revision_id"
+
+down_revision = None
+
+def upgrade() -> None:
+
+    op.create_table(
+        "customers",
+        sa.Column(
+            "id",
+            sa.Integer(),
+            primary_key=True
+        ),
+        sa.Column(
+            "name",
+            sa.String(100),
+            nullable=False
+        ),
+        sa.Column(
+            "email",
+            sa.String(100),
+            nullable=False
+        )
+    )
+
+    op.create_table(
+        "orders",
+        sa.Column(
+            "id",
+            sa.Integer(),
+            primary_key=True
+        ),
+        sa.Column(
+            "customer_id",
+            sa.Integer(),
+            nullable=False
+        ),
+        sa.Column(
+            "status",
+            sa.String(20),
+            nullable=False
+        ),
+        sa.ForeignKeyConstraint(
+            ["customer_id"],
+            ["customers.id"]
+        )
+    )
+
+
+def downgrade() -> None:
+
+    op.drop_table("orders")
+    op.drop_table("customers")
+
+Note: This is an illustrative version of the generated file. Use the actual generated revision IDs and inspect the foreign key, constraints and column definitions.
+
+Understanding upgrade() and downgrade()
+
+upgrade() creates the tables.
+
+downgrade() removes the tables.
+
+This is the first database migration.
+
+10. Apply the migration
+
+Execute:
+
+alembic upgrade head
+
+Expected result:
+
+Running upgrade -> xxxx, create customers and orders
+
+Now connect to MySQL:
+
+docker exec -it mysql-container mysql -uroot -p
+
+Execute:
+
+USE ecommerce;
+
+SHOW TABLES;
+
+Expected tables:
+
+alembic_version
+customers
+orders
+
+Why is alembic_version created?
+
+It records the latest migration applied to this database.
+
+Check the current migration:
+
+alembic current
+
+Check migration history:
+
+alembic history
+
+Congratulations! We have created our database using Alembic.
+
+11. Insert sample records
+
+Execute these SQL statements in MySQL:
+
+USE ecommerce;
+
+INSERT INTO customers
+(id, name, email)
+VALUES
+(1, 'Akash', 'akash@gmail.com'),
+(2, 'Rahul', 'rahul@gmail.com');
+
+INSERT INTO orders
+(id, customer_id, status)
+VALUES
+(101, 1, 'pending'),
+(102, 2, 'shipped');
+
+Check the records:
+
+SELECT * FROM customers;
+
+SELECT * FROM orders;
+
+These records will help us understand why migrations must preserve existing data.
+
+PART 3 – MODIFY EXISTING TABLES
+
+12. Example 1: Add a discount column
+
+Business requirement
+
+The E-Commerce application wants to provide discounts to customers.
+
+The orders table currently contains:
+
+id
+
+customer_id
+
+status
+
+101
+
+1
+
+pending
+
+102
+
+2
+
+shipped
+
+We want:
+
+id
+
+customer_id
+
+status
+
+discount
+
+101
+
+1
+
+pending
+
+0.00
+
+102
+
+2
+
+shipped
+
+0.00
+
+Step 1: Modify models.py
+
+Add a new column to the Order class:
+
+from sqlalchemy import Numeric
+
+class Order(Base):
+
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True)
+
+    customer_id = Column(
+        Integer,
+        ForeignKey("customers.id"),
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        nullable=False,
+        default="pending"
+    )
+
+    discount = Column(
+        Numeric(10, 2),
+        nullable=False,
+        server_default="0.00"
+    )
+
+    customer = relationship(
+        "Customer",
+        back_populates="orders"
+    )
+
+Step 2: Generate migration
+
+alembic revision --autogenerate -m "add discount to orders"
+
+Alembic detects the new column.
+
+Step 3: Review the migration
+
+The generated migration should contain an operation similar to:
+
+def upgrade() -> None:
+
+    op.add_column(
+        "orders",
+        sa.Column(
+            "discount",
+            sa.Numeric(10, 2),
+            server_default="0.00",
+            nullable=False
+        )
+    )
+
+
+def downgrade() -> None:
+
+    op.drop_column("orders", "discount")
+
+Step 4: Apply migration
+
+alembic upgrade head
+
+Step 5: Verify using MySQL
+
+DESCRIBE orders;
+
+SELECT * FROM orders;
+
+Expected output:
+
+id
+
+customer_id
+
+status
+
+discount
+
+101
+
+1
+
+pending
+
+0.00
+
+102
+
+2
+
+shipped
+
+0.00
+
+Important concept: server_default="0.00" allows existing database records to receive a default discount value.
+
+We did not delete the old orders.
+
+13. Example 2: Rename a column without losing data
+
+Business requirement
+
+The customer wants to rename:
+
+name
+
+to:
+
+full_name
+
+Step 1: Modify models.py
+
+Change:
+
+name = Column(String(100), nullable=False)
+
+To:
+
+full_name = Column(String(100), nullable=False)
+
+Step 2: Generate migration
+
+alembic revision --autogenerate -m "rename customer name"
+
+Step 3: Understand the rename problem
+
+Alembic may generate:
+
+op.add_column(
+    "customers",
+    sa.Column("full_name", sa.String(100))
+)
+
+op.drop_column("customers", "name")
+
+This is dangerous!
+
+Why?
+
+The old name column may contain customer data. Dropping it deletes those values.
+
+Step 4: Correct the migration manually
+
+Replace the generated operations with:
+
+def upgrade() -> None:
+
+    op.alter_column(
+        "customers",
+        "name",
+        new_column_name="full_name",
+        existing_type=sa.String(100),
+        existing_nullable=False
+    )
+
+
+def downgrade() -> None:
+
+    op.alter_column(
+        "customers",
+        "full_name",
+        new_column_name="name",
+        existing_type=sa.String(100),
+        existing_nullable=False
+    )
+
+Step 5: Apply migration
+
+alembic upgrade head
+
+Step 6: Verify
+
+DESCRIBE customers;
+
+SELECT * FROM customers;
+
+Expected result:
+
+id
+
+full_name
+
+email
+
+1
+
+Akash
+
+akash@gmail.com
+
+2
+
+Rahul
+
+rahul@gmail.com
+
+The column is renamed, and the existing data remains.
+
+14. Example 3: Add a required column safely
+
+Business requirement
+
+The company wants to know where an order originated.
+
+Possible values:
+
+web
+
+mobile
+
+store
+
+We want to add:
+
+channel VARCHAR(20) NOT NULL
+
+Why can't we directly add NOT NULL?
+
+Existing records do not have a channel value.
+
+For example:
+
+id
+
+status
+
+channel
+
+101
+
+pending
+
+NULL
+
+102
+
+shipped
+
+NULL
+
+A NOT NULL constraint cannot accept these empty values.
+
+Solution: Add, Fill, Require
+
+Step 1: Add the column as nullable.
+
+Step 2: Fill the existing records.
+
+Step 3: Change the column to NOT NULL.
+
+Step 1: Modify models.py
+
+Add:
+
+channel = Column(
+    String(20),
+    nullable=False
+)
+
+Step 2: Generate migration
+
+alembic revision --autogenerate -m "add order channel"
+
+Step 3: Edit the generated migration
+
+def upgrade() -> None:
+
+    # Step 1: Add nullable column
+
+    op.add_column(
+        "orders",
+        sa.Column(
+            "channel",
+            sa.String(20),
+            nullable=True
+        )
+    )
+
+    # Step 2: Fill existing records
+
+    op.execute(
+        "UPDATE orders "
+        "SET channel = 'web' "
+        "WHERE channel IS NULL"
+    )
+
+    # Step 3: Make column mandatory
+
+    op.alter_column(
+        "orders",
+        "channel",
+        existing_type=sa.String(20),
+        existing_nullable=True,
+        nullable=False
+    )
+
+
+def downgrade() -> None:
+
+    op.drop_column("orders", "channel")
+
+Step 4: Apply migration
+
+alembic upgrade head
+
+Step 5: Verify
+
+SELECT * FROM orders;
+
+Expected result:
+
+id
+
+customer_id
+
+status
+
+discount
+
+channel
+
+101
+
+1
+
+pending
+
+0.00
+
+web
+
+102
+
+2
+
+shipped
+
+0.00
+
+web
+
+All existing records now have a channel value.
+
+PART 4 – APPLY, UNDO AND CHECK MIGRATIONS
+
+15. Understand Alembic commands
+
+Apply latest migration
+
+alembic upgrade head
+
+Applies all pending migrations up to the latest revision.
+
+Undo latest migration
+
+alembic downgrade -1
+
+Reverts the most recently applied migration.
+
+Undo everything
+
+alembic downgrade base
+
+Returns the database to its initial state. This can drop tables and data, so never run it casually on a live database.
+
+Check current revision
+
+alembic current
+
+Display migration history
+
+alembic history
+
+Display all heads
+
+alembic heads
+
+Create an empty revision
+
+alembic revision -m "my database change"
+
+Create an autogenerated revision
+
+alembic revision --autogenerate -m "my database change"
+
+16. Understand migration downgrade with an example
+
+Suppose we have:
+
+Revision 1: Create customers
+Revision 2: Create orders
+Revision 3: Add discount
+Revision 4: Add channel
+
+Currently the database is at Revision 4.
+
+Execute:
+
+alembic downgrade -1
+
+The database moves back to Revision 3.
+
+The channel column is removed.
+
+To move forward again:
+
+alembic upgrade head
+
+The channel column is created again.
+
+Warning: Downgrade can permanently delete data. For a production system, back up the database and consider creating a new corrective migration instead.
+
+
+PART 5 – TEAMWORK AND GIT
+
+17. Understand two developers creating migrations
+
+Imagine two developers:
+
+Developer A – Asha
+
+Adds a discount column.
+
+alembic revision -m "add discount"
+
+Developer B – Ravi
+
+Adds a channel column.
+
+alembic revision -m "add channel"
+
+Suppose both developers started from the same previous revision.
+
+Now two independent migration heads exist.
+
+Check:
+
+alembic heads
+
+Alembic displays two heads.
+
+Solution: Merge the revisions
+
+Execute:
+
+alembic merge -m "merge heads" REVISION_A REVISION_B
+
+Replace REVISION_A and REVISION_B with the actual revision IDs shown by alembic heads.
+
+Now check:
+
+alembic heads
+
+There should be one merged head.
+
+Apply:
+
+alembic upgrade head
+
+This joins both migration branches.
+
+Important teamwork practices
+
+Pull the latest Git changes before creating a revision.
+
+Check alembic heads.
+
+Change the SQLAlchemy model and migration together.
+
+Review every generated migration.
+
+Commit migration files to Git.
+
+Run migrations before deploying the application code that depends on the new columns.
+
+PART 6 – FINAL STUDENT PRACTICAL
+
+18. Student assignment
+
+Project: E-Commerce Database Migration
+
+Students should complete these tasks independently.
+
+Task
+
+Requirement
+
+1
+
+Create Customer and Order tables
+
+2
+
+Add discount column
+
+3
+
+Rename name to full_name
+
+4
+
+Add channel column
+
+5
+
+Add payment_status column
+
+6
+
+Generate migration using autogenerate
+
+7
+
+Apply migration
+
+8
+
+Verify records
+
+9
+
+Undo the latest migration
+
+10
+
+Check migration history
+
+Additional challenge
+
+Create a new table named payments.
+
+Suggested columns:
+
+id
+
+order_id
+
+payment_method
+
+amount
+
+payment_status
+
+Generate and apply a migration.
+
+Verify the table in MySQL.
+
+19. Final revision cheat sheet
+
+Command
+
+Purpose
+
+alembic init alembic
+
+Initialize Alembic
+
+alembic revision -m "message"
+
+Create empty revision
+
+alembic revision --autogenerate -m "message"
+
+Generate migration draft
+
+alembic upgrade head
+
+Apply all pending migrations
+
+alembic downgrade -1
+
+Undo latest migration
+
+alembic current
+
+Show current revision
+
+alembic history
+
+Show migration history
+
+alembic heads
+
+Show latest revision branches
+
+alembic merge
+
+Join multiple heads
+

@@ -1,0 +1,714 @@
+Step 2: Download MySQL Docker image
+
+
+Execute:
+
+docker pull mysql:8.0
+
+
+Step 3: Create and run MySQL container
+Execute the following command:
+
+docker run -d --name mysql-container -e MYSQL_ROOT_PASSWORD=root123 -e MYSQL_DATABASE=trainingdb -p 3306:3306 mysql:8.0
+
+
+Verify MySQL container
+
+docker ps
+
+
+Step 5: Connect to MySQL
+Execute:
+docker exec -it mysql-container mysql -uroot -p
+
+Enter the password:
+root123
+
+Step 6: Execute SQL queries
+Let's execute some basic SQL commands.
+
+1. Show databases
+SHOW DATABASES;
+
+
+
+Create database and understand basic commands
+Even though Docker created the database, students should understand these commands.
+-- Display all databases
+SHOW DATABASES;
+
+-- Create a database
+CREATE DATABASE ecommerce_training;
+
+-- Select database
+USE ecommerce_training;
+
+-- Display current database
+SELECT DATABASE();
+
+-- Display tables
+SHOW TABLES;
+
+-- Delete database (demonstration only)
+-- DROP DATABASE ecommerce_training;
+
+
+For the remaining practical, we will use the ecommerce database created earlier.
+4. Create database tables (DDL)
+DDL means Data Definition Language. It is used to create and modify database structures.
+4.1 Create customers table
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY AUTO_INCREMENT,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    phone VARCHAR(15),
+    city VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+Explanation:
+Concept	Purpose
+PRIMARY KEY	Uniquely identifies each customer
+AUTO_INCREMENT	Automatically generates IDs
+VARCHAR	Stores variable-length text
+NOT NULL	Does not allow NULL
+UNIQUE	Prevents duplicate email
+DEFAULT	Provides a default value
+
+4.2 Create products table
+CREATE TABLE products (
+    product_id INT PRIMARY KEY AUTO_INCREMENT,
+    product_name VARCHAR(100) NOT NULL,
+    category VARCHAR(50),
+    price DECIMAL(10,2) NOT NULL,
+    stock INT DEFAULT 0
+);
+
+
+4.3 Create orders table
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY AUTO_INCREMENT,
+    customer_id INT NOT NULL,
+    order_date DATE,
+    status VARCHAR(30) DEFAULT 'PENDING',
+
+    FOREIGN KEY (customer_id)
+    REFERENCES customers(customer_id)
+);
+
+
+Here we introduce a foreign key relationship.
+
+One customer can place multiple orders.
+4.4 Create order_items table
+CREATE TABLE order_items (
+    item_id INT PRIMARY KEY AUTO_INCREMENT,
+
+    order_id INT NOT NULL,
+
+    product_id INT NOT NULL,
+
+    quantity INT NOT NULL,
+
+    unit_price DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (order_id)
+    REFERENCES orders(order_id),
+
+    FOREIGN KEY (product_id)
+    REFERENCES products(product_id)
+);
+
+
+4.5 Create payments table
+CREATE TABLE payments (
+    payment_id INT PRIMARY KEY AUTO_INCREMENT,
+
+    order_id INT NOT NULL,
+
+    amount DECIMAL(10,2) NOT NULL,
+
+    payment_method VARCHAR(30),
+
+    payment_status VARCHAR(30)
+        DEFAULT 'PENDING',
+
+    FOREIGN KEY (order_id)
+    REFERENCES orders(order_id)
+);
+
+
+4.6 Verify tables
+SHOW TABLES;
+
+
+Expected:
+customers
+products
+orders
+order_items
+payments
+
+
+View table structures:
+DESC customers;
+DESC products;
+DESC orders;
+DESC order_items;
+DESC payments;
+
+
+View the complete table creation SQL:
+SHOW CREATE TABLE customers;
+
+
+5. Insert sample records (DML)
+DML means Data Manipulation Language.
+
+It is used to insert, update and delete records.
+5.1 Insert customers
+INSERT INTO customers
+(full_name, email, phone, city)
+VALUES
+('Akash Kale', 'akash@gmail.com', '9876543210', 'Bangalore'),
+('Rahul Sharma', 'rahul@gmail.com', '9876543211', 'Pune'),
+('Priya Singh', 'priya@gmail.com', '9876543212', 'Mumbai'),
+('Amit Kumar', 'amit@gmail.com', '9876543213', 'Bangalore'),
+('Sneha Patil', 'sneha@gmail.com', '9876543214', 'Delhi');
+
+
+5.2 Insert products
+INSERT INTO products
+(product_name, category, price, stock)
+VALUES
+('Laptop', 'Electronics', 65000, 10),
+('Mouse', 'Electronics', 800, 50),
+('Keyboard', 'Electronics', 1500, 30),
+('Office Chair', 'Furniture', 7500, 15),
+('Table', 'Furniture', 12000, 8),
+('Notebook', 'Stationery', 100, 200);
+
+
+5.3 Insert orders
+INSERT INTO orders
+(customer_id, order_date, status)
+VALUES
+(1, '2026-11-01', 'PLACED'),
+(2, '2026-11-02', 'SHIPPED'),
+(1, '2026-11-05', 'DELIVERED'),
+(3, '2026-11-07', 'PLACED'),
+(4, '2026-11-10', 'CANCELLED');
+
+
+5.4 Insert order items
+INSERT INTO order_items
+(order_id, product_id, quantity, unit_price)
+VALUES
+(1, 1, 1, 65000),
+(1, 2, 2, 800),
+(2, 4, 1, 7500),
+(3, 3, 2, 1500),
+(3, 6, 5, 100),
+(4, 5, 1, 12000),
+(5, 2, 1, 800);
+
+
+5.5 Insert payments
+INSERT INTO payments
+(order_id, amount, payment_method, payment_status)
+VALUES
+(1, 66600, 'UPI', 'SUCCESS'),
+(2, 7500, 'CARD', 'SUCCESS'),
+(3, 3500, 'UPI', 'SUCCESS'),
+(4, 12000, 'NETBANKING', 'PENDING'),
+(5, 800, 'CARD', 'FAILED');
+
+
+6. Retrieve records (SELECT)
+SELECT is used to retrieve data from a table.
+
+Example 1: Retrieve all customers
+SELECT * FROM customers;
+
+
+Example 2: Retrieve specific columns
+SELECT full_name, email, city
+FROM customers;
+
+
+Example 3: Retrieve all products
+SELECT * FROM products;
+
+
+Example 4: Retrieve distinct cities
+SELECT DISTINCT city
+FROM customers;
+
+
+Example 5: Retrieve only five records
+SELECT * FROM products
+LIMIT 5;
+
+
+7. Filtering records (WHERE)
+The WHERE clause filters records based on conditions.
+
+Example 1: Customers from Bangalore
+SELECT * FROM customers
+WHERE city = 'Bangalore';
+
+
+Example 2: Products with price greater than 1000
+SELECT * FROM products
+WHERE price > 1000;
+
+
+Example 3: Products between 1000 and 10000
+SELECT * FROM products
+WHERE price BETWEEN 1000 AND 10000;
+
+
+Example 4: Products belonging to selected categories
+SELECT * FROM products
+WHERE category IN ('Electronics', 'Furniture');
+
+
+Example 5: Customers whose name starts with A
+SELECT * FROM customers
+WHERE full_name LIKE 'A%';
+
+
+Example 6: Orders that are not cancelled
+SELECT * FROM orders
+WHERE status <> 'CANCELLED';
+
+
+Example 7: Combine conditions using AND and OR
+SELECT * FROM products
+WHERE category = 'Electronics'
+AND price > 1000;
+
+
+SELECT * FROM customers
+WHERE city = 'Bangalore'
+OR city = 'Pune';
+
+
+8. Sorting records (ORDER BY)
+Example 1: Products from lowest to highest price
+SELECT * FROM products
+ORDER BY price ASC;
+
+
+Example 2: Products from highest to lowest price
+SELECT * FROM products
+ORDER BY price DESC;
+
+
+Example 3: Sort by category and price
+SELECT * FROM products
+ORDER BY category ASC, price DESC;
+
+
+9. Aggregate functions
+Aggregate functions perform calculations on multiple records.
+Function	Purpose
+COUNT()	Counts records
+SUM()	Calculates total
+AVG()	Calculates average
+MIN()	Finds minimum
+MAX()	Finds maximum
+
+Example 1: Total number of customers
+SELECT COUNT(*) AS total_customers
+FROM customers;
+
+
+Example 2: Average product price
+SELECT AVG(price) AS average_price
+FROM products;
+
+
+Example 3: Highest product price
+SELECT MAX(price) AS highest_price
+FROM products;
+
+
+Example 4: Lowest product price
+SELECT MIN(price) AS lowest_price
+FROM products;
+
+
+Example 5: Total product stock
+SELECT SUM(stock) AS total_stock
+FROM products;
+
+
+10. GROUP BY and HAVING
+Imagine the business wants to know how many customers belong to each city.
+
+Example 1: Count customers city-wise
+SELECT city, COUNT(*) AS total_customers
+FROM customers
+GROUP BY city;
+
+
+Example 2: Count products category-wise
+SELECT category, COUNT(*) AS total_products
+FROM products
+GROUP BY category;
+
+
+Example 3: Average product price category-wise
+SELECT
+    category,
+    AVG(price) AS average_price
+FROM products
+GROUP BY category;
+
+
+Example 4: Categories with more than two products
+SELECT
+    category,
+    COUNT(*) AS total_products
+FROM products
+GROUP BY category
+HAVING COUNT(*) > 2;
+
+
+Explain the difference:
+- WHERE filters individual rows before grouping.
+- HAVING filters grouped results after GROUP BY.
+11. Joins (very important)
+Joins are used to retrieve related information from multiple tables.
+
+For example, we want to display customer names with their orders.
+11.1 INNER JOIN
+Returns matching records from both tables.
+SELECT
+    c.full_name,
+    o.order_id,
+    o.order_date,
+    o.status
+FROM customers c
+INNER JOIN orders o
+ON c.customer_id = o.customer_id;
+
+
+11.2 LEFT JOIN
+Returns all customers, including customers who have not placed orders.
+SELECT
+    c.full_name,
+    o.order_id,
+    o.status
+FROM customers c
+LEFT JOIN orders o
+ON c.customer_id = o.customer_id;
+
+
+11.3 RIGHT JOIN
+Returns all orders and matching customer information.
+SELECT
+    c.full_name,
+    o.order_id,
+    o.status
+FROM customers c
+RIGHT JOIN orders o
+ON c.customer_id = o.customer_id;
+
+
+11.4 Multiple table JOIN
+Display customer name, order ID, product name and quantity.
+SELECT
+    c.full_name,
+    o.order_id,
+    p.product_name,
+    oi.quantity,
+    oi.unit_price
+FROM customers c
+
+INNER JOIN orders o
+ON c.customer_id = o.customer_id
+
+INNER JOIN order_items oi
+ON o.order_id = oi.order_id
+
+INNER JOIN products p
+ON oi.product_id = p.product_id;
+
+
+This is a very useful real-time business query.
+12. Subqueries
+A subquery is a query inside another query.
+
+Example 1: Products costing more than the average price
+SELECT *
+FROM products
+WHERE price > (
+    SELECT AVG(price)
+    FROM products
+);
+
+
+Example 2: Customers who have placed orders
+SELECT *
+FROM customers
+WHERE customer_id IN (
+    SELECT customer_id
+    FROM orders
+);
+
+
+Example 3: Find the most expensive product
+SELECT *
+FROM products
+WHERE price = (
+    SELECT MAX(price)
+    FROM products
+);
+
+
+13. Update and delete records
+UPDATE
+Change the price of a product.
+UPDATE products
+SET price = 70000
+WHERE product_id = 1;
+
+
+Change customer city:
+UPDATE customers
+SET city = 'Hyderabad'
+WHERE customer_id = 1;
+
+
+DELETE
+Delete a product only if it is not referenced by any order item.
+DELETE FROM products
+WHERE product_id = 6;
+
+
+This particular delete will fail because product 6 is referenced by an order item. This demonstrates foreign key protection.
+
+Delete an order's payment:
+DELETE FROM payments
+WHERE payment_id = 5;
+
+
+Important: Always use WHERE with UPDATE and DELETE when modifying selected records.
+14. Transaction management (TCL)
+TCL means Transaction Control Language.
+
+Imagine that a customer places an order and stock must be reduced.
+
+Both operations should succeed together.
+START TRANSACTION;
+
+UPDATE products
+SET stock = stock - 1
+WHERE product_id = 1
+AND stock >= 1;
+
+SELECT * FROM products
+WHERE product_id = 1;
+
+COMMIT;
+
+
+To cancel changes before committing:
+START TRANSACTION;
+
+UPDATE products
+SET price = 50000
+WHERE product_id = 1;
+
+ROLLBACK;
+
+
+Explain:
+Command	Purpose
+START TRANSACTION	Begins transaction
+COMMIT	Permanently saves changes
+ROLLBACK	Reverses uncommitted changes
+SAVEPOINT	Creates a rollback point
+
+Example using SAVEPOINT:
+START TRANSACTION;
+
+UPDATE products
+SET price = 60000
+WHERE product_id = 1;
+
+SAVEPOINT price_updated;
+
+UPDATE products
+SET stock = 100
+WHERE product_id = 1;
+
+ROLLBACK TO SAVEPOINT price_updated;
+
+COMMIT;
+
+
+The price update is committed, but the stock update is rolled back.
+
+PART 2 – DATABASE STRUCTURE CHANGES (DDL)
+This section is particularly important because it connects directly to your Alembic PPT.
+15. ALTER TABLE – Modify existing tables
+Imagine the business introduces new requirements after the application is deployed.
+Example 1: Add a discount column
+ALTER TABLE orders
+ADD COLUMN discount DECIMAL(10,2) DEFAULT 0.00;
+
+
+Verify:
+DESC orders;
+
+SELECT * FROM orders;
+
+
+Existing orders receive the default value of 0.00.
+Example 2: Add a delivery address column
+ALTER TABLE orders
+ADD COLUMN delivery_address VARCHAR(200);
+
+
+Example 3: Modify column datatype
+ALTER TABLE customers
+MODIFY COLUMN phone VARCHAR(20);
+
+
+Example 4: Rename a column
+ALTER TABLE customers
+RENAME COLUMN full_name TO customer_name;
+
+
+Verify:
+DESC customers;
+
+
+Existing customer data remains intact.
+Example 5: Rename a table
+RENAME TABLE customers TO ecommerce_customers;
+
+
+Rename it back for subsequent exercises:
+RENAME TABLE ecommerce_customers TO customers;
+
+
+Example 6: Drop a column
+ALTER TABLE orders
+DROP COLUMN delivery_address;
+
+
+Explain to students that dropping a column deletes its stored values.
+Example 7: Add a NOT NULL column safely
+Imagine the business wants to add an order channel.
+
+First, add it as nullable:
+ALTER TABLE orders
+ADD COLUMN channel VARCHAR(20) NULL;
+
+
+Update existing records:
+UPDATE orders
+SET channel = 'WEB'
+WHERE channel IS NULL;
+
+
+Now make the column mandatory:
+ALTER TABLE orders
+MODIFY COLUMN channel VARCHAR(20) NOT NULL;
+
+
+This is an important real-world database migration technique.
+16. Constraints
+Explain the following constraints to students.
+Constraint	Purpose
+PRIMARY KEY	Unique row identification
+FOREIGN KEY	Establish relationship
+UNIQUE	Prevent duplicate values
+NOT NULL	Prevent empty values
+DEFAULT	Provide default values
+CHECK	Validate conditions
+
+Example: Add a check constraint to product price.
+ALTER TABLE products
+ADD CONSTRAINT chk_product_price
+CHECK (price > 0);
+
+
+Try:
+INSERT INTO products
+(product_name, category, price, stock)
+VALUES
+('Test Product', 'Electronics', -500, 10);
+
+
+The database should reject the invalid price.
+17. Indexes
+An index helps MySQL find records more efficiently.
+
+Imagine searching for customers by email frequently.
+
+Create an index:
+CREATE INDEX idx_customer_email
+ON customers(email);
+
+
+Display indexes:
+SHOW INDEX FROM customers;
+
+
+Check query execution:
+EXPLAIN
+SELECT *
+FROM customers
+WHERE email = 'akash@gmail.com';
+
+
+Remove index:
+DROP INDEX idx_customer_email
+ON customers;
+
+
+Explain that indexes improve many read operations but require additional storage and can slow down writes.
+18. Views
+A view is a virtual table based on a SQL query.
+
+Suppose management wants to see customer order information without writing joins every time.
+
+Create a view:
+CREATE VIEW customer_order_view AS
+SELECT
+    c.customer_id,
+    c.full_name,
+    o.order_id,
+    o.order_date,
+    o.status
+FROM customers c
+INNER JOIN orders o
+ON c.customer_id = o.customer_id;
+
+
+Retrieve view data:
+SELECT * FROM customer_order_view;
+
+
+Modify view:
+CREATE OR REPLACE VIEW customer_order_view AS
+SELECT
+    c.customer_id,
+    c.full_name,
+    c.city,
+    o.order_id,
+    o.status
+FROM customers c
+INNER JOIN orders o
+ON c.customer_id = o.customer_id;
+
+
+Delete view:
+DROP VIEW customer_order_view;
+

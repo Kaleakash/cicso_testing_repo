@@ -1,0 +1,291 @@
+Step 2: Download MongoDB Docker image
+docker pull mongo:latest
+
+
+Step 3: Create and run MongoDB container
+Execute this command:
+
+docker run -d --name mongodb-container -p 27017:27017 -e MONGO_INITDB_ROOT_USERNAME=admin -e MONGO_INITDB_ROOT_PASSWORD=admin123 mongo:latest
+
+
+
+Step 4: Verify MongoDB container
+docker ps
+
+Step 5: Connect to MongoDB
+Execute:
+
+docker exec -it mongodb-container mongosh -u admin -p admin123 --authenticationDatabase admin
+
+Step 6: Perform MongoDB operations
+
+1. Show databases
+
+
+show dbs
+
+
+
+Check MongoDB version:
+db.version()
+
+
+3. Create a database and collection
+MongoDB creates a database when you first store data in it.
+use trainingdb
+
+
+1. Prepare sample data
+Select the database:
+use trainingdb
+
+
+Insert student records:
+db.students.insertMany([
+    { name: "Akash", age: 25, course: "Python", marks: 85, city: "Bangalore" },
+    { name: "Rahul", age: 23, course: "Java", marks: 90, city: "Mumbai" },
+    { name: "Priya", age: 24, course: "Python", marks: 95, city: "Bangalore" },
+    { name: "Sneha", age: 22, course: "Java", marks: 75, city: "Pune" },
+    { name: "Amit", age: 26, course: "React", marks: 80, city: "Delhi" }
+])
+
+
+
+2. Retrieve operations – find()
+Example 1: Retrieve all students
+db.students.find()
+
+
+Example 2: Retrieve one student
+db.students.findOne({ name: "Akash" })
+
+
+Example 3: Retrieve students based on a condition
+Students with marks greater than 80:
+db.students.find({ marks: { $gt: 80 } })
+
+
+Other comparison operators:
+Operator	Meaning
+$gt	Greater than
+$gte	Greater than or equal
+$lt	Less than
+$lte	Less than or equal
+$eq	Equal
+$ne	Not equal
+$in	Matches any value in an array
+$nin	Does not match any value in an array
+
+Examples:
+// Marks greater than or equal to 85
+db.students.find({ marks: { $gte: 85 } })
+
+// Marks less than 80
+db.students.find({ marks: { $lt: 80 } })
+
+// Students enrolled in Python or Java
+db.students.find({ course: { $in: ["Python", "Java"] } })
+
+// Students not enrolled in Python
+db.students.find({ course: { $ne: "Python" } })
+
+
+Example 4: Retrieve using AND condition
+Students from Bangalore with marks greater than 80:
+db.students.find({
+    city: "Bangalore",
+    marks: { $gt: 80 }
+})
+
+
+MongoDB applies AND when multiple conditions are specified in the same query document.
+Example 5: Retrieve using OR condition
+Students who belong to Bangalore or Mumbai:
+db.students.find({
+    $or: [
+        { city: "Bangalore" },
+        { city: "Mumbai" }
+    ]
+})
+
+
+Example 6: Retrieve selected fields (Projection)
+Display only name and marks:
+db.students.find(
+    {},
+    { name: 1, marks: 1, _id: 0 }
+)
+
+
+- 1 means include the field.
+- 0 means exclude the field.
+- _id is included by default unless explicitly excluded.
+Example 7: Sort records
+Ascending order of marks:
+db.students.find().sort({ marks: 1 })
+
+
+Descending order:
+db.students.find().sort({ marks: -1 })
+
+
+Example 8: Limit the number of records
+Retrieve only the first three students:
+db.students.find().limit(3)
+
+
+Example 9: Skip records
+Skip the first two students:
+db.students.find().skip(2)
+
+
+Example 10: Pagination
+Retrieve two students per page.
+// Page 1
+db.students.find().skip(0).limit(2)
+
+// Page 2
+db.students.find().skip(2).limit(2)
+
+// Page 3
+db.students.find().skip(4).limit(2)
+
+
+
+3. Update operations
+MongoDB provides updateOne() and updateMany().
+Example 1: Update one student
+Change Akash's marks from 85 to 92:
+db.students.updateOne(
+    { name: "Akash" },
+    { $set: { marks: 92 } }
+)
+
+
+Verify:
+db.students.findOne({ name: "Akash" })
+
+
+Example 2: Update multiple students
+Increase marks for all Python students to 98:
+db.students.updateMany(
+    { course: "Python" },
+    { $set: { marks: 98 } }
+)
+
+
+Example 3: Increment a value
+Increase Rahul's marks by 5:
+db.students.updateOne(
+    { name: "Rahul" },
+    { $inc: { marks: 5 } }
+)
+
+
+Example 4: Add a new field
+Add a status field to Akash's record:
+db.students.updateOne(
+    { name: "Akash" },
+    { $set: { status: "Active" } }
+)
+
+
+Example 5: Remove an existing field
+Remove the city field from Amit's record:
+db.students.updateOne(
+    { name: "Amit" },
+    { $unset: { city: "" } }
+)
+
+
+Example 6: Rename a field
+Rename marks to score for Sneha:
+db.students.updateOne(
+    { name: "Sneha" },
+    { $rename: { marks: "score" } }
+)
+
+
+Example 7: Update or insert (upsert)
+If a student exists, update the record. Otherwise, insert a new record.
+db.students.updateOne(
+    { name: "Kiran" },
+    {
+        $set: {
+            age: 24,
+            course: "Java",
+            marks: 88
+        }
+    },
+    { upsert: true }
+)
+
+
+Important update operators:
+Operator	Purpose
+$set	Set or modify a field
+$unset	Remove a field
+$inc	Increment or decrement a number
+$rename	Rename a field
+$push	Add an element to an array
+$pull	Remove matching array elements
+
+
+4. Delete operations
+Example 1: Delete one student
+Delete Akash's record:
+db.students.deleteOne({ name: "Akash" })
+
+
+Example 2: Delete multiple students
+Delete students whose marks are below 80:
+db.students.deleteMany({
+    marks: { $lt: 80 }
+})
+
+
+Example 3: Delete using multiple conditions
+Delete students from Mumbai enrolled in Java:
+db.students.deleteMany({
+    city: "Mumbai",
+    course: "Java"
+})
+
+
+Example 4: Delete all records
+db.students.deleteMany({})
+
+
+Warning
+ This deletes every document in the collection.
+Example 5: Drop the collection
+db.students.drop()
+
+
+This removes the collection itself, including its documents and indexes.
+
+5. Basic JOIN concept in MongoDB
+In MySQL, we use JOIN to retrieve related data from multiple tables.
+
+MongoDB is a NoSQL database. It uses collections and documents instead of tables and rows.
+
+MongoDB supports JOIN-like operations using the $lookup aggregation stage.
+
+Let's understand this with a practical example.
+Step 1: Create courses collection
+db.courses.insertMany([
+    { course_id: 101, course_name: "Python", duration: "3 Months" },
+    { course_id: 102, course_name: "Java", duration: "4 Months" },
+    { course_id: 103, course_name: "React", duration: "2 Months" }
+])
+
+
+Step 2: Create student-course collection
+db.student_courses.insertMany([
+    { student_name: "Akash", course_id: 101 },
+    { student_name: "Rahul", course_id: 102 },
+    { student_name: "Priya", course_id: 101 },
+    { student_name: "Amit", course_id: 103 }
+])
+
+

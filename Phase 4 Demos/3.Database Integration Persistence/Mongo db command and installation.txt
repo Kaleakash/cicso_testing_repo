@@ -336,7 +336,7 @@ db.Trainer.aggregate([
       from: "Student",
       localField: "_id",
       foreignField: "tid",
-      as: "Trainer"
+      as: "Students"
     }
   }
 ])

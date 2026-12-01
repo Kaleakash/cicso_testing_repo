@@ -289,3 +289,29 @@ db.student_courses.insertMany([
 ])
 
 
+In Mongo DB we can do the relationship 
+
+1. embedded style relationship 
+    we store all information in single collection or tables. 
+
+db.Employees.insertMany([
+        {_id:100,name:"Ravi",age:21,address:{city:"Bangalore",state:"Kar"}},
+        {_id:101,name:"Raj",age:23,address:[{city:"Bangalore",state:"Kar"},
+                                            {city:"Mumbai",state:"Mh"}]}
+    ]);
+
+
+2. linking style relationship 
+    we use more than one collections. 
+
+db.Trainer.insertMany([
+    {_id:1,tname:"Raj",tech:"Python"},
+    {_id:2,tname:"Ravi",tech:"Java"}
+]);
+
+db.Student.insertMany([
+    {_id:100,sname:"Reeta",tid:db.Trainer.findOne({_id:1})._id},
+    {_id:200,sname:"Meeta",tid:db.Trainer.findOne({_id:2})._id},
+    {_id:300,sname:"Veeta",tid:db.Trainer.findOne({_id:2})._id},
+    {_id:400,sname:"Keeta",tid:db.Trainer.findOne({_id:2})._id}
+]);

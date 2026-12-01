@@ -315,3 +315,28 @@ db.Student.insertMany([
     {_id:300,sname:"Veeta",tid:db.Trainer.findOne({_id:2})._id},
     {_id:400,sname:"Keeta",tid:db.Trainer.findOne({_id:2})._id}
 ]);
+
+$lookup operator example to view records from more than one collection like 
+join 
+
+db.Student.aggregate([
+  {
+    $lookup: {
+      from: "Trainer",
+      localField: "tid",
+      foreignField: "_id",
+      as: "Students"
+    }
+  }
+])
+
+db.Trainer.aggregate([
+  {
+    $lookup: {
+      from: "Student",
+      localField: "_id",
+      foreignField: "tid",
+      as: "Trainer"
+    }
+  }
+])

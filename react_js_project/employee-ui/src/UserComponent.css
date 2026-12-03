@@ -1,0 +1,32 @@
+.user-section {
+  max-width: 720px;
+  margin: 32px auto;
+  padding: 0 20px;
+}
+
+.user-list {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.user-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  overflow-wrap: anywhere;
+}
+
+.user-card h3 {
+  margin: 0 0 8px;
+  color: var(--text-h);
+  font-size: 20px;
+}
+
+.user-card p + p {
+  margin-top: 4px;
+}

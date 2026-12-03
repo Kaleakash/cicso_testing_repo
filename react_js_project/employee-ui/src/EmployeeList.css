@@ -1,0 +1,62 @@
+.employee-list {
+  max-width: 720px;
+  margin: 32px auto;
+  padding: 0 20px;
+}
+
+.employee-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0;
+  text-align: left;
+}
+
+.employee-form label {
+  display: grid;
+  flex: 1 1 140px;
+  gap: 4px;
+}
+
+.employee-form input,
+.employee-form button {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.employee-form button {
+  cursor: pointer;
+  color: var(--text-h);
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.employee-table {
+  overflow-x: auto;
+}
+
+.employee-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.employee-table th,
+.employee-table td {
+  padding: 10px;
+  border: 1px solid var(--border);
+}
+
+.employee-table th {
+  color: var(--text-h);
+  background: var(--accent-bg);
+}
+
+.employee-list > p {
+  margin-top: 12px;
+}

@@ -1588,3 +1588,633 @@ After the class:
 - FastAPI documentation: https://fastapi.tiangolo.com/
 
 **Trainer closing message:** Participants already know how to build REST APIs with FastAPI. AWS provides the infrastructure and managed services needed to run that application for real users. EC2 runs the API, RDS stores structured business data, S3 stores files, IAM controls AWS permissions, and VPC networking controls how the services communicate.
+
+
+
+
+### Simple real-world example
+
+Imagine a company that receives 10 invoice files every day.
+
+**Traditional approach:** - Create a server. - Install Python. - Deploy
+the application. - Keep the application running. - Maintain and monitor
+the server.
+
+**Serverless approach:** - A customer submits an invoice. - An event
+invokes a Lambda function. - Lambda processes the invoice. - The result
+is returned or stored. - AWS manages the underlying compute
+infrastructure.
+
+### Who manages what?
+
+  Developer manages             AWS manages
+  ----------------------------- -----------------------------------
+  Python code                   Underlying compute infrastructure
+  Application dependencies      Runtime infrastructure
+  Function configuration        Infrastructure scaling
+  Required access permissions   Physical servers
+  Business logic                Managed execution environment
+
+## 2. What is AWS Lambda?
+
+AWS Lambda is a serverless compute service. It executes code when
+something invokes the function.
+
+A Lambda function can be invoked by: - A manual test event. - An HTTP
+request through API Gateway. - An S3 event, such as a file upload. - A
+scheduled event. - Another AWS service or application.
+
+### Simple analogy
+
+Think of a light controlled by a switch.
+
+-   Switch pressed = event.
+-   Light turns on = Lambda function executes.
+-   Light turns off = execution completes.
+
+Lambda does not need to continuously run a dedicated server while
+waiting for the event.
+
+## 3. Traditional application vs Lambda
+
+  -----------------------------------------------------------------------
+  Feature                 EC2                     Lambda
+  ----------------------- ----------------------- -----------------------
+  Meaning                 Virtual server          Serverless function
+                                                  execution
+
+  Infrastructure          You manage the virtual  AWS manages the
+                          machine and OS          execution
+                                                  infrastructure
+
+  Application             Can run continuously    Runs when invoked
+
+  Scaling                 Configure capacity and  Automatic scaling
+                          scaling                 within quotas
+
+  Suitable for            Long-running            Event-driven tasks
+                          applications            
+
+  Example                 FastAPI application     Process an invoice
+                          running continuously    after upload
+  -----------------------------------------------------------------------
+
+**Teaching example:**
+
+-   Hosting a FastAPI application continuously: EC2 is one suitable
+    option.
+-   Running a Python function when a customer uploads a file: Lambda is
+    a suitable option.
+
+Neither is always cheaper. Cost depends on actual usage, duration,
+memory, requests and related services.
+
+## 4. What is event-driven architecture?
+
+An event is a record or notification that something has happened.
+
+Examples: - Customer placed an order. - Payment completed. - File
+uploaded. - User registered. - Scheduled time reached.
+
+In event-driven architecture, one component produces an event and
+another component reacts to it.
+
+### Simple example: Customer registration
+
+``` text
+Customer registers
+        |
+        v
+Registration event
+        |
+        v
+AWS Lambda
+        |
+        v
+Send welcome message
+```
+
+### Polling vs event-driven
+
+**Polling:** An application repeatedly checks whether something has
+changed.
+
+``` python
+# Illustrative polling example
+while True:
+    check_for_new_orders()
+    time.sleep(10)
+```
+
+This can waste resources when no new order exists.
+
+**Event-driven:** The application is invoked when a new event occurs.
+
+``` text
+New order created
+       |
+       v
+Event notification
+       |
+       v
+Lambda executes
+```
+
+Events reduce the need for continuous polling in suitable use cases.
+
+------------------------------------------------------------------------
+
+# Part 2 -- Lambda Function Fundamentals
+
+## 5. How does a Lambda function work?
+
+A Lambda function has four basic parts:
+
+1.  **Event:** Input data supplied to the function.
+2.  **Runtime:** Environment that executes the code, such as Python.
+3.  **Handler:** Entry-point function containing business logic.
+4.  **Output:** Return value or another side effect, such as writing to
+    a service.
+
+``` text
+JSON Event
+    |
+    v
+Python Runtime
+    |
+    v
+Lambda Handler
+    |
+    v
+Business Logic
+    |
+    v
+Result
+```
+
+## 6. First Python Lambda function
+
+Consider a simple requirement:
+
+A customer provides their name. Lambda returns a welcome message.
+
+``` python
+def lambda_handler(event, context):
+
+    name = event.get("name", "Guest")
+
+    message = f"Welcome {name}"
+
+    return {
+        "message": message
+    }
+```
+
+### Understand the code
+
+**`lambda_handler`**
+
+This is the function that AWS invokes.
+
+**`event`**
+
+Contains input data.
+
+**`context`**
+
+Contains information about the current invocation, such as request ID
+and remaining execution time.
+
+**`return`**
+
+Returns the result to a synchronous caller or test invocation.
+
+### Example input
+
+``` json
+{
+  "name": "Akash"
+}
+```
+
+### Expected output
+
+``` json
+{
+  "message": "Welcome Akash"
+}
+```
+
+Try changing the name to `Rahul` or `Asha`.
+
+## 7. What is a Lambda handler?
+
+The handler is the entry point for Lambda execution.
+
+Suppose the file is named:
+
+``` text
+lambda_function.py
+```
+
+The Python function is:
+
+``` python
+def lambda_handler(event, context):
+    return {"message": "Hello"}
+```
+
+The handler configuration is:
+
+``` text
+lambda_function.lambda_handler
+```
+
+Format:
+
+``` text
+python_file_name.function_name
+```
+
+Another example:
+
+-   Python file: `invoice_processor.py`
+-   Function: `process_invoice`
+
+Handler:
+
+``` text
+invoice_processor.process_invoice
+```
+
+## 8. What is an event payload?
+
+An event payload is the input data provided to a Lambda function.
+
+Example:
+
+``` json
+{
+  "customer_id": 101,
+  "customer_name": "Asha",
+  "amount": 2500
+}
+```
+
+Python code:
+
+``` python
+def lambda_handler(event, context):
+
+    customer_id = event.get("customer_id")
+    customer_name = event.get("customer_name")
+    amount = event.get("amount")
+
+    return {
+        "customer_id": customer_id,
+        "customer_name": customer_name,
+        "amount": amount,
+        "status": "Received"
+    }
+```
+
+Expected output:
+
+``` json
+{
+  "customer_id": 101,
+  "customer_name": "Asha",
+  "amount": 2500,
+  "status": "Received"
+}
+```
+
+**Key point:** The event structure depends on the service or application
+that invokes Lambda.
+
+## 9. What is the context parameter?
+
+AWS provides the `context` object during invocation.
+
+It contains execution information.
+
+For example:
+
+``` python
+def lambda_handler(event, context):
+
+    print("Request ID:", context.aws_request_id)
+    print("Function name:", context.function_name)
+
+    return {
+        "message": "Function executed"
+    }
+```
+
+The request ID helps identify a particular invocation in logs and
+troubleshooting.
+
+## 10. Lambda function configuration
+
+When creating a Lambda function, configure the following:
+
+  ----------------------------------------------------------------------------------
+  Configuration           Meaning                 Example
+  ----------------------- ----------------------- ----------------------------------
+  Function name           Unique function name in WelcomeFunction
+                          the account and Region  
+
+  Runtime                 Programming language    Python
+                          environment             
+
+  Handler                 Entry point             `lambda_function.lambda_handler`
+
+  Memory                  Memory allocated to     128 MB or more
+                          function                
+
+  Timeout                 Maximum execution       30 seconds
+                          duration                
+
+  Execution role          Permissions for AWS     IAM role
+                          resource access         
+  ----------------------------------------------------------------------------------
+
+### Timeout
+
+Timeout defines how long Lambda can execute before AWS stops the
+invocation.
+
+Example: - Function timeout = 30 seconds. - If execution exceeds the
+configured timeout, the invocation fails.
+
+Lambda's maximum timeout is 15 minutes.
+
+### Memory
+
+Memory is the memory allocated to the function. CPU allocation also
+increases with configured memory.
+
+The presentation describes a range from 128 MB to 10,240 MB.
+
+### Concurrency
+
+Concurrency means the number of Lambda executions running at the same
+time.
+
+Example:
+
+Three customers upload three files at nearly the same time.
+
+``` text
+Customer A ---> Lambda execution 1
+Customer B ---> Lambda execution 2
+Customer C ---> Lambda execution 3
+```
+
+Concurrency is subject to account and function quotas.
+
+------------------------------------------------------------------------
+
+
+
+
+# AWS Lambda – Simple Hands-on Examples for Freshers
+
+## Practical 1: Basic Lambda Function (Without S3)
+
+**Use case:** Add two numbers and return the result.
+
+### Steps in AWS Console
+
+1. Sign in to the **AWS Management Console**.
+2. Search for **Lambda** and open it.
+3. Click **Create function** → **Author from scratch**.
+4. Enter:
+   - Function name: `AdditionFunction`
+   - Runtime: Python
+   - Permissions: **Create a new role with basic Lambda permissions**
+5. Click **Create function**.
+6. In the code editor, replace the default code:
+
+```python
+def lambda_handler(event, context):
+    num1 = event["num1"]
+    num2 = event["num2"]
+
+    return {
+        "message": "Addition completed",
+        "result": num1 + num2
+    }
+```
+
+7. Click **Deploy**.
+8. Click **Test** → create a test event named `AdditionTest`.
+9. Use this test JSON:
+
+```json
+{
+    "num1": 10,
+    "num2": 20
+}
+```
+
+10. Click **Save**, then **Test**.
+
+**Expected result:**
+
+```json
+{
+    "message": "Addition completed",
+    "result": 30
+}
+```
+
+### View logs
+
+1. Open the function's **Monitor** tab.
+2. Click **View CloudWatch logs**.
+3. Open the latest log stream.
+
+**Concepts demonstrated:** Lambda function, Python handler, event input, return value, test event and CloudWatch logs.
+
+---
+
+## Practical 2: Trigger Lambda When a File Is Uploaded to S3
+
+**Use case:** When a file is uploaded into an S3 folder, AWS automatically invokes a Lambda function.
+
+### Steps in AWS Console
+
+1. Search for **S3** and open it.
+2. Click **Create bucket**.
+3. Enter a globally unique bucket name, for example `my-lambda-demo-bucket-12345`.
+4. Keep the default settings and create the bucket.
+5. Open the bucket and create a folder named `input/`.
+6. Search for **Lambda** and create a function:
+   - Function name: `S3FileProcessor`
+   - Runtime: Python
+   - Permissions: **Create a new role with basic Lambda permissions**
+7. Open the Lambda code editor and enter:
+
+```python
+import urllib.parse
+
+def lambda_handler(event, context):
+    for record in event["Records"]:
+        bucket = record["s3"]["bucket"]["name"]
+        key = urllib.parse.unquote_plus(
+            record["s3"]["object"]["key"]
+        )
+
+        print("Bucket:", bucket)
+        print("Uploaded file:", key)
+
+    return {"message": "S3 upload detected"}
+```
+
+8. Click **Deploy**.
+9. In the Lambda function overview, click **Add trigger**.
+10. Select **S3** and choose the bucket created earlier.
+11. Select **All object create events**.
+12. Enter `input/` as the prefix so only uploads in that folder trigger the function.
+13. Acknowledge the recursive invocation warning and click **Add**.
+14. Go back to S3, open the `input/` folder and upload `sample.txt`.
+15. Open Lambda → **Monitor** → **View CloudWatch logs**. Open the latest log stream and check the bucket and file name.
+
+
+
+Practical 3: Create a Web API Using AWS Lambda and API Gateway
+Use case: Create a simple web service that returns employee details when someone opens a URL in a browser.
+
+In this practical, API Gateway receives the HTTP request and invokes the Lambda function. Lambda processes the request and returns JSON.
+
+
+
+
+
+
+
+
+
+
+Step 1: Create a Lambda function
+1. Open AWS Console → Lambda.
+2. Click Create function → Author from scratch.
+3. Enter:
+   - Function name: EmployeeWebAPI
+   - Runtime: Python
+   - Permissions: Create a new role with basic Lambda permissions.
+4. Click Create function.
+Step 2: Add Python code
+Replace the default code with:
+
+import json
+
+def lambda_handler(event, context):
+
+    employee = {
+        "id": 101,
+        "name": "Rahul",
+        "department": "IT",
+        "salary": 50000
+    }
+
+    return {
+        "statusCode": 200,
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "body": json.dumps(employee)
+    }
+
+    
+Click Deploy.
+Step 3: Create an HTTP API using API Gateway
+1. Search for API Gateway in AWS Console.
+2. Open API Gateway.
+3. Under HTTP API, click Build.
+4. Click Add integration.
+5. Select Lambda.
+6. Select the EmployeeWebAPI function.
+7. Enter API name: EmployeeHTTPAPI.
+8. Click Next.
+9. Review the route and stage configuration.
+10. Click Create.
+API Gateway connects the HTTP endpoint to your Lambda function. 
+Amazon API Gateway+1
+
+Step 4: Test using a browser
+1. Open your API in API Gateway.
+2. Find the Invoke URL.
+3. Copy the URL.
+4. Paste it into your browser.
+Expected response
+{
+    "id": 101,
+    "name": "Rahul",
+    "department": "IT",
+    "salary": 50000
+}
+
+
+Step 5: Test using Postman
+- Method: GET
+- URL: Your API Gateway Invoke URL
+- Click Send.
+You should receive the employee JSON response.
+Architecture
+Browser / Postman
+
+HTTP GET request
+
+Amazon API Gateway
+
+Receives HTTP request
+
+AWS Lambda
+
+Executes Python code
+
+JSON Response
+
+Returns employee details
+
+
+What participants learn:
+- Creating a Lambda function.
+- Connecting API Gateway with Lambda.
+- Exposing a Python function as a web API.
+- Testing an API using a browser and Postman.
+- Understanding serverless architecture.
+Important: This example creates an HTTP endpoint that may be publicly accessible depending on its authorization settings. For a classroom demo, use sample data only. Review authentication and access controls before using real employee data.
+
+Official reference: AWS – Get started with API Gateway.
+
+Terminology note: This practical uses the common Lambda + API Gateway approach. AWS also has a separate feature called Lambda Web Functions, which is designed to deploy web applications with their own endpoints. AWS – Creating a Lambda Web Function.
+
+
+**Concepts demonstrated:** S3 bucket, object upload, S3 event, Lambda trigger and CloudWatch logs.
+
+**Important notes:**
+- Keep the S3 bucket and Lambda function in the same AWS Region.
+- The Lambda function's execution role needs CloudWatch logging permissions.
+- The S3 trigger setup adds permission for S3 to invoke the Lambda function.
+- This example prints the uploaded file's name; it does not read the file contents.
+- The `input/` prefix helps avoid triggering the function for files written to other folders.
+
+---
+
+## Quick Comparison
+
+| Practical | Trigger | What Lambda does |
+|---|---|---|
+| Basic Lambda | Manual test event | Adds two numbers |
+| S3-triggered Lambda | File upload to S3 | Prints the bucket and uploaded file name |
+
+## Questions for Participants
+
+1. What is AWS Lambda?
+2. What is the purpose of `lambda_handler`?
+3. What is the `event` parameter?
+4. What happens when a file is uploaded to the configured S3 folder?
+5. Where can we view Lambda execution logs?

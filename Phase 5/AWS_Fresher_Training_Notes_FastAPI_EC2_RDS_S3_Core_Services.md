@@ -1587,9 +1587,8 @@ After the class:
 - Boto3 documentation: https://boto3.amazonaws.com/v1/documentation/api/latest/index.html
 - FastAPI documentation: https://fastapi.tiangolo.com/
 
-**Trainer closing message:** Participants already know how to build REST APIs with FastAPI. AWS provides the infrastructure and managed services needed to run that application for real users. EC2 runs the API, RDS stores structured business data, S3 stores files, IAM controls AWS permissions, and VPC networking controls how the services communicate.
 
-
+===============================================================================================
 
 
 ### Simple real-world example

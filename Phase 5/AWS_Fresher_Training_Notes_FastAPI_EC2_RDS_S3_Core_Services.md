@@ -709,6 +709,81 @@ Use the EC2 public address in a browser:
 http://EC2_PUBLIC_IP:8000/docs
 ```
 
+Deploy project on EC2 instance with AWS linux and clone the project from sample github repository and deploy 
+
+2. Update Amazon Linux
+For Amazon Linux 2:
+sudo yum update -y
+
+
+For Amazon Linux 2023:
+sudo dnf update -y
+
+
+3. Install Python and Git
+Amazon Linux 2:
+sudo yum install git python3 python3-pip -y
+
+
+Amazon Linux 2023:
+sudo dnf install git python3 python3-pip -y
+
+
+Verify:
+sudo python3 --version
+
+
+sudo git --version
+
+
+4. Clone GitHub repository
+sudo git clone https://github.com/Kaleakash/fastapi-aws-demo.git /home/ec2-user/fastapi-aws-demo
+
+
+Set ownership:
+sudo chown -R ec2-user:ec2-user /home/ec2-user/fastapi-aws-demo
+
+
+5. Create virtual environment
+sudo python3 -m venv /home/ec2-user/fastapi-aws-demo/venv
+
+
+6. Install dependencies
+sudo /home/ec2-user/fastapi-aws-demo/venv/bin/pip install -r /home/ec2-user/fastapi-aws-demo/requirements.txt
+
+
+7. Run FastAPI application
+Your Python application is app.py, and FastAPI object is app.
+sudo /home/ec2-user/fastapi-aws-demo/venv/bin/uvicorn app:app --app-dir /home/ec2-user/fastapi-aws-demo --host 0.0.0.0 --port 8000
+
+
+Expected output:
+INFO: Application startup complete.
+INFO: Uvicorn running on http://0.0.0.0:8000
+
+
+8. Configure AWS Security Group
+Go to:
+
+EC2 → Instances → Select Instance → Security → Security Groups → Edit inbound rules.
+
+Add:
+Type	Protocol	Port	Source
+SSH	TCP	22	My IP
+Custom TCP	TCP	8000	My IP
+
+For a public classroom demo, you can temporarily use 0.0.0.0/0 for port 8000.
+9. Access FastAPI application
+Open your browser:
+http://YOUR_PUBLIC_IP:8000
+
+
+Swagger documentation:
+http://YOUR_PUBLIC_IP:8000/docs
+
+
+
+
 For this basic classroom demo, port 8000 is temporarily exposed only to the approved source IP. For a real deployment, use a reverse proxy or load balancer with HTTPS, appropriate authentication, monitoring and production process management. Do not present the development Uvicorn command as a complete production deployment.
 
 ## 12.4 Verify and troubleshoot

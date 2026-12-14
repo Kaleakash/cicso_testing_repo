@@ -302,9 +302,6 @@ docker stop ubuntu-lab
 docker rm ubuntu-lab
 
 
-Trainer explanation:
-
-We have downloaded an Ubuntu base image and created a container from it. We can access its Linux terminal and execute commands without installing a separate Ubuntu operating system on our computer.
 
 Important concept: A base image provides the foundation for building our own application images.
 

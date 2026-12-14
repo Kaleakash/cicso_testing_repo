@@ -324,26 +324,33 @@ python-docker-demo/
 
 Step 2: Create a Python program
 Create main.py:
-print("Hello from Python Docker Container!")name = "Akash"print("Welcome", name)a = 10b = 20result = a + bprint("Addition Result:", result)
+
+print("Hello from Python Docker Container!")
+name = "Akash"
+print("Welcome", name)
+a = 10
+b = 20
+result = a + b
+print("Addition Result:", result)
 
 
 
 Step 3: Create a Dockerfile
+
 Create a file named exactly Dockerfile (without an extension).
+
 # Select Python base image
 FROM python:3.12-slim
-
 # Set working directory
 WORKDIR /app
-
 # Copy Python program into container
 COPY main.py .
-
 # Execute Python program
 CMD ["python", "main.py"]
 
 
 Step 4: Understand the Dockerfile
+
 Instruction	Explanation
 FROM	Selects the base image
 WORKDIR	Sets the working directory inside the container
@@ -352,6 +359,7 @@ CMD	Defines the default command when the container starts
 
 Architecture:
         Python Base Image
+
         python:3.12-slim
                 |
                 v
@@ -359,6 +367,7 @@ Architecture:
                 |
                 v
           Custom Image
+
        python-demo:1.0
                 |
                 v
@@ -372,28 +381,34 @@ Architecture:
 
 
 Step 5: Build the custom Docker image
+
 Open the terminal inside the python-docker-demo folder.
 
 Execute:
+
 docker build -t python-demo:1.0 .
 
 
 Explanation:
+
 - docker build – Builds an image.
 - -t – Assigns a name and tag.
 - python-demo – Custom image name.
 - 1.0 – Image version.
 - . – Current directory is the build context.
+
 Step 6: Verify the custom image
 docker images
 
 
 You should see:
+
 REPOSITORY       TAG
 python-demo      1.0
 
 
 Step 7: Run the custom container
+
 docker run --name python-container python-demo:1.0
 
 
@@ -404,12 +419,15 @@ Addition Result: 30
 
 
 Step 8: Check container status
+
 docker ps
 docker ps -a
 
 
 The container will be in the exited state because the Python program completed execution.
+
 Step 9: Run the same image again
+
 docker run --name python-container-2 python-demo:1.0
 
 
@@ -418,6 +436,7 @@ Notice that we are using the same image to create another container.
 Important observation: One Docker image can create multiple containers.
 
 Comparison of the Three Practicals
+
 Practical	Image	What we learn
 1	hello-world	Download and run an existing image
 2	ubuntu:24.04	Run a base OS image and access its terminal
@@ -921,7 +940,6 @@ A new image does not replace the image used by an existing container. Create a n
 ---
 
 # Section 4 – Docker Networking and Storage
-*Reference: 4.Docker Networking and Storage.pptx*
 
 ## 37. Why networking and storage matter
 
@@ -1094,7 +1112,6 @@ Only remove the volume when its data is no longer needed.
 ---
 
 # Section 5 – Docker Compose
-*Reference: 5.Docker Compose.pptx*
 
 ## 47. What is Docker Compose?
 
@@ -1550,50 +1567,3 @@ Check indentation, service names under `services:`, file name and validate:
 docker compose config
 ```
 
-# Trainer Knowledge Check – Questions and Answers
-
-1. **What is an image?** A reusable read-only template used to create containers.
-2. **What is a container?** An instance created from an image.
-3. **What is Docker Hub?** A registry for storing and distributing images.
-4. **What does `docker pull` do?** Downloads an image from a registry.
-5. **What does `docker run` do?** Creates and starts a container.
-6. **What does `-d` mean?** Detached/background mode.
-7. **What does `-p 8080:80` mean?** Map host port 8080 to container port 80.
-8. **What is a Dockerfile?** Instructions to build an image.
-9. **Does `EXPOSE` publish a port?** No; use `-p` or Compose `ports`.
-10. **What is a Docker volume?** Docker-managed storage that can persist beyond a container's lifecycle.
-11. **What is a bind mount?** A mapping from a host path into a container.
-12. **Why use a user-defined bridge?** Containers can communicate and resolve one another by name.
-13. **What is Docker Compose?** A tool to define and run multi-container applications with YAML.
-14. **What does `docker compose up -d` do?** Creates/starts project services in the background.
-15. **Difference between Compose `stop` and `down`?** `stop` retains stopped containers; `down` removes project containers and network.
-
-# Suggested Trainer Delivery Plan
-
-| Session | Topics | Suggested time |
-|---|---|---:|
-| 1 | Containerisation, deployment problems, containers vs VMs | 30 min |
-| 2 | Docker architecture, images, containers, Docker Hub and commands | 45 min |
-| 3 | Dockerfile and FastAPI image build/run practical | 45 min |
-| 4 | Networking and storage practicals | 40 min |
-| 5 | Docker Compose and multi-container practical | 40 min |
-| 6 | Knowledge check and troubleshooting | 20 min |
-
-Suggested total: approximately 3 hours 40 minutes. Adjust for participant questions and installation readiness.
-
-# Official References
-
-- Docker getting started: https://docs.docker.com/get-started/
-- Docker overview: https://docs.docker.com/get-started/docker-overview/
-- What is a container?: https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/
-- What is an image?: https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/
-- Docker networking: https://docs.docker.com/engine/network/
-- Docker storage: https://docs.docker.com/engine/storage/
-- Dockerfile reference: https://docs.docker.com/reference/dockerfile/
-- Docker Compose: https://docs.docker.com/compose/
-- Compose networking: https://docs.docker.com/compose/networking/
-- FastAPI documentation: https://fastapi.tiangolo.com/
-
-## Final takeaway
-
-**Docker packages an application and its dependencies. An image is the package, a container is its running instance, networking enables communication, volumes preserve data, and Compose manages multiple services together.**

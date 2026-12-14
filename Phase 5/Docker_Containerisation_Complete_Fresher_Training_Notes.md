@@ -336,13 +336,11 @@ Step 3: Create a Dockerfile
 
 Create a file named exactly Dockerfile (without an extension).
 
-# Select Python base image
+Dockerfile 
+
 FROM python:3.12-slim
-# Set working directory
 WORKDIR /app
-# Copy Python program into container
 COPY main.py .
-# Execute Python program
 CMD ["python", "main.py"]
 
 
@@ -795,17 +793,11 @@ Create a file named exactly `Dockerfile`:
 
 ```dockerfile
 FROM python:3.12-slim
-
 WORKDIR /app
-
 COPY requirements.txt .
-
 RUN pip install --no-cache-dir -r requirements.txt
-
 COPY main.py .
-
 EXPOSE 8000
-
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
@@ -820,7 +812,8 @@ Explanation:
 
 ## 30. How Docker builds the image
 
-Docker uses the Dockerfile and files in the build context. The output is an image, not a running API.
+Docker uses the Dockerfile and files in the build context. 
+The output is an image, not a running API.
 
 From the `fastapi-demo` folder:
 
@@ -877,11 +870,6 @@ Linux/macOS shell:
 docker run -d --name api-demo -p 127.0.0.1:8000:8000 fastapi-demo:1.0
 ```
 
-Windows PowerShell (one line):
-
-```powershell
-docker run -d --name api-demo -p 127.0.0.1:8000:8000 fastapi-demo:1.0
-```
 
 - `-d`: Background mode.
 - `--name`: Container name.
@@ -1341,226 +1329,484 @@ Avoid `docker compose down -v` unless you intentionally want to delete the proje
 
 ---
 
-# End-to-End Practical – FastAPI and MySQL with Compose
+FastAPI + SQLAlchemy + MySQL CRUD Using Docker Compose
+Audience: Fresher-level Python / FastAPI learners
+Objective: Build a FastAPI application that stores and retrieves employee records in MySQL using SQLAlchemy ORM, and run both services with Docker Compose.
+1. What We Will Build
+Operation	HTTP method	Endpoint	Purpose
+Create	POST	/employees	Insert an employee
+Read all	GET	/employees	Retrieve all employees
+Read one	GET	/employees/{employee_id}	Retrieve one employee
+Update	PUT	/employees/{employee_id}	Update employee details
+Delete	DELETE	/employees/{employee_id}	Delete an employee
 
-This combines concepts from all five presentations. This starter lab demonstrates two services and environment configuration. The API example below does not yet connect to MySQL; that can be a follow-on database integration exercise.
 
-## Step 1 – Project structure
-
-```text
+2. Project Structure
 employee-compose/
-    main.py
-    requirements.txt
-    Dockerfile
-    compose.yaml
-```
+├── main.py
+├── database.py
+├── models.py
+├── schemas.py
+├── requirements.txt
+├── Dockerfile
+└── compose.yaml
 
-## Step 2 – main.py
+File	Responsibility
+main.py	FastAPI application and endpoints
+database.py	MySQL engine, session and dependency
+models.py	SQLAlchemy table definition
+schemas.py	Request and response validation
+requirements.txt	Python dependencies
+Dockerfile	Build the API image
+compose.yaml	Run FastAPI and MySQL
 
-```python
-import os
-from fastapi import FastAPI
 
-app = FastAPI()
+3. requirements.txt
 
-@app.get("/")
-def home():
-    return {"message": "Employee API running in Docker"}
-
-@app.get("/config")
-def config():
-    return {
-        "database_host": os.getenv("DB_HOST", "not-configured"),
-        "database_name": os.getenv("DB_NAME", "not-configured")
-    }
-
-@app.get("/employees/101")
-def get_employee():
-    return {
-        "id": 101,
-        "name": "Asha",
-        "department": "Engineering"
-    }
-```
-
-## Step 3 – requirements.txt
-
-```text
 fastapi
 uvicorn
-```
+sqlalchemy
+pymysql
 
-## Step 4 – Dockerfile
+- fastapi: REST API development.
+- uvicorn: Runs FastAPI.
+- sqlalchemy: ORM for database operations.
+- pymysql: MySQL driver used by SQLAlchemy.
 
-```dockerfile
+4. database.py – Database Connection and Session
+
+import os
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+DB_HOST = os.getenv("DB_HOST", "db")
+DB_PORT = os.getenv("DB_PORT", "3306")
+DB_NAME = os.getenv("DB_NAME", "employee_db")
+DB_USER = os.getenv("DB_USER", "appuser")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "training-password")
+
+DATABASE_URL = (
+    f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}"
+    f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+)
+
+engine = create_engine(
+    DATABASE_URL,
+    echo=True,
+    pool_pre_ping=True
+)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+Explanation
+- create_engine(): Creates the SQLAlchemy database engine.
+- sessionmaker(): Creates database sessions.
+- declarative_base(): Provides the base class for SQLAlchemy models.
+- get_db(): Opens a session for the request and closes it afterwards.
+- Depends(get_db): Gives an endpoint a database session through FastAPI dependency injection.
+The hostname is db, not localhost, because db is the MySQL service name in Docker Compose.
+
+5. models.py – Database Table
+
+A model is a Python class that represents a database table.
+
+from sqlalchemy import Column, Integer, String, Float
+from database import Base
+class Employee(Base):
+    __tablename__ = "employees"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    department = Column(String(100), nullable=False)
+    salary = Column(Float, nullable=False)
+
+Python property	MySQL column
+id	Employee ID
+name	Employee name
+department	Department
+salary	Salary
+
+
+- __tablename__ specifies the table name.
+- primary_key=True makes id the primary key.
+- nullable=False means a value is required.
+6. schemas.py – Request and Response Validation
+
+from pydantic import BaseModel, ConfigDict
+class EmployeeCreate(BaseModel):
+    name: str
+    department: str
+    salary: float
+
+class EmployeeUpdate(BaseModel):
+    name: str
+    department: str
+    salary: float
+
+class EmployeeResponse(BaseModel):
+    id: int
+    name: str
+    department: str
+    salary: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+Schemas define the shape of incoming request data and outgoing responses. Pydantic validates incoming JSON before the database operation.
+
+7. main.py – All CRUD Operations
+
+from fastapi import FastAPI, Depends, HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from database import engine, get_db, Base
+from models import Employee
+from schemas import EmployeeCreate, EmployeeUpdate, EmployeeResponse
+app = FastAPI(title="Employee Management API")
+@app.on_event("startup")
+def create_tables():
+    Base.metadata.create_all(bind=engine)
+@app.get("/")
+def home():
+    return {
+        "message": "Employee API with FastAPI, SQLAlchemy and MySQL"
+    }
+@app.post("/employees", response_model=EmployeeResponse, status_code=201)
+def create_employee(
+    employee: EmployeeCreate,
+    db: Session = Depends(get_db)
+):
+    new_employee = Employee(
+        name=employee.name,
+        department=employee.department,
+        salary=employee.salary
+    )
+
+    db.add(new_employee)
+    db.commit()
+    db.refresh(new_employee)
+
+    return new_employee
+@app.get("/employees", response_model=list[EmployeeResponse])
+def get_all_employees(db: Session = Depends(get_db)):
+    employees = db.scalars(select(Employee)).all()
+    return employees
+@app.get("/employees/{employee_id}", response_model=EmployeeResponse)
+def get_employee(
+    employee_id: int,
+    db: Session = Depends(get_db)
+):
+    employee = db.get(Employee, employee_id)
+
+    if employee is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    return employee
+@app.put("/employees/{employee_id}", response_model=EmployeeResponse)
+def update_employee(
+    employee_id: int,
+    employee_data: EmployeeUpdate,
+    db: Session = Depends(get_db)
+):
+    employee = db.get(Employee, employee_id)
+
+    if employee is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    employee.name = employee_data.name
+    employee.department = employee_data.department
+    employee.salary = employee_data.salary
+
+    db.commit()
+    db.refresh(employee)
+
+    return employee
+@app.delete("/employees/{employee_id}")
+def delete_employee(
+    employee_id: int,
+    db: Session = Depends(get_db)
+):
+    employee = db.get(Employee, employee_id)
+
+    if employee is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    db.delete(employee)
+    db.commit()
+
+    return {
+        "message": "Employee deleted successfully",
+        "employee_id": employee_id
+    }
+
+Important SQLAlchemy operations
+SQLAlchemy code	Purpose	SQL concept
+
+db.add(employee)	Add object to session	INSERT preparation
+db.commit()	Save transaction	COMMIT
+db.refresh(employee)	Reload generated database values	Refresh/read
+db.scalars(select(Employee)).all()	Retrieve all employees	SELECT
+db.get(Employee, id)	Retrieve by primary key	SELECT by ID
+db.delete(employee)	Mark object for deletion	DELETE
+
+
+Remember: db.add() alone does not permanently save a record. db.commit() is required.
+1. Dockerfile
+
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY main.py .
+COPY . .
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
 
-## Step 5 – compose.yaml
+- FROM: Selects the Python base image.
+- WORKDIR: Sets the working directory.
+- COPY: Copies project files into the image.
+- RUN: Installs dependencies during image build.
+- EXPOSE: Documents the application port.
+- CMD: Starts Uvicorn when the container starts.
+9. compose.yaml
 
-```yaml
 services:
+
   api:
     build: .
+    container_name: fastapi-app
     ports:
-      - "127.0.0.1:8000:8000"
+      - "8000:8000"
     environment:
       DB_HOST: db
+      DB_PORT: 3306
       DB_NAME: employee_db
+      DB_USER: appuser
+      DB_PASSWORD: training-password
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   db:
     image: mysql:8.4
+    container_name: mysql-db
     environment:
-      MYSQL_ROOT_PASSWORD: training-root-password
+      MYSQL_ROOT_PASSWORD: root123
       MYSQL_DATABASE: employee_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: training-password
+    ports:
+      - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
 volumes:
   mysql-data:
-```
 
-Explanation:
-- `api`: FastAPI service built from the current directory.
-- `build: .`: Build image using the Dockerfile in this folder.
-- `ports`: Publish API port 8000 locally.
-- `environment`: Pass configuration to the API container.
-- `db`: MySQL service.
-- `MYSQL_DATABASE`: Requests initial database creation.
-- `volumes`: Persists MySQL data outside the database container.
-- `depends_on`: Controls start order, but does not guarantee MySQL is ready to accept connections.
 
-**Security:** The sample password is only for a disposable local classroom lab. Do not use it in production. Use secrets management and stronger credentials in real deployments.
+Explanation
 
-## Step 6 – Start services
+Configuration	Meaning
+api	FastAPI service
+db	MySQL service
+build: .	Build API image using the Dockerfile in this directory
+DB_HOST: db	MySQL hostname is the Compose service name
+DB_NAME	Database name
+ports	Publishes API port 8000 on local host
+volumes	Persists MySQL data
+healthcheck	Checks whether MySQL is ready
+condition: service_healthy	Starts API after MySQL passes its health check
 
-```bash
+
+The health check helps avoid starting the API before MySQL is ready. The application should still handle connection failures robustly.
+
+Classroom security note: The passwords above are for a disposable local lab only. Do not use these credentials in production. Use secrets management and stronger credentials in real deployments.
+
+10. Start the Application
+Open a terminal inside the employee-compose directory.
+
+Validate the Compose configuration:
 docker compose config
-docker compose up -d
-```
+Build the API image and start both services:
 
-## Step 7 – Verify
-
-```bash
+docker compose up -d --build
+Check containers:
 docker compose ps
+Check API logs:
 docker compose logs api
+Check MySQL logs:
 docker compose logs db
-```
-
-Open:
-
-```text
-http://localhost:8000
-http://localhost:8000/employees/101
-http://localhost:8000/config
+Open Swagger UI:
 http://localhost:8000/docs
-```
-
-Expected `/config`:
-
-```json
+11. Test All CRUD Operations Using Swagger UI
+Open http://localhost:8000/docs.
+Operation 1 – Create Employee (POST)
+Select POST /employees, click Try it out, and enter:
 {
-  "database_host": "db",
-  "database_name": "employee_db"
+  "name": "Asha",
+  "department": "Engineering",
+  "salary": 50000
 }
-```
+Click Execute.
 
-The API receives `db` as the hostname because it is the Compose service name on the shared network.
+Expected response (the generated ID may differ):
+{
+  "id": 1,
+  "name": "Asha",
+  "department": "Engineering",
+  "salary": 50000
+}
+The record is now stored in MySQL.
+Operation 2 – Retrieve All Employees (GET)
+Select GET /employees and click Execute.
 
-## Step 8 – Cleanup
+Expected response:
+[
+  {
+    "id": 1,
+    "name": "Asha",
+    "department": "Engineering",
+    "salary": 50000
+  }
+]
+Operation 3 – Retrieve Employee by ID (GET)
+Select GET /employees/{employee_id} and enter 1.
 
-```bash
+Expected response:
+{
+  "id": 1,
+  "name": "Asha",
+  "department": "Engineering",
+  "salary": 50000
+}
+Operation 4 – Update Employee (PUT)
+Select PUT /employees/{employee_id} and enter ID 1.
+
+Request JSON:
+{
+  "name": "Asha Sharma",
+  "department": "IT",
+  "salary": 60000
+}
+Expected response:
+{
+  "id": 1,
+  "name": "Asha Sharma",
+  "department": "IT",
+  "salary": 60000
+}
+Operation 5 – Delete Employee (DELETE)
+Select DELETE /employees/{employee_id} and enter ID 1.
+
+Expected response:
+{
+  "message": "Employee deleted successfully",
+  "employee_id": 1
+}
+Try retrieving employee ID 1 again. You should receive a 404 Employee not found response.
+12. Verify Records Directly in MySQL
+Enter the MySQL container:
+docker compose exec db mysql -uappuser -p employee_db
+Enter the password:
+training-password
+Retrieve records:
+SELECT * FROM employees;
+Insert another record directly using SQL:
+INSERT INTO employees(name, department, salary)
+VALUES ('Rahul', 'HR', 40000);
+Retrieve records:
+SELECT * FROM employees;
+Update:
+UPDATE employees
+SET salary = 45000
+WHERE id = 2;
+Delete:
+DELETE FROM employees
+WHERE id = 2;
+Exit MySQL:
+EXIT;
+13. Understand the Complete CRUD Flow
+Swagger UI / Postman
+        |
+        | HTTP request
+        v
+     FastAPI
+        |
+        | Validate request using Pydantic
+        v
+  SQLAlchemy ORM
+        |
+        | Converts Python object operations to SQL
+        v
+  MySQL Database
+        |
+        v
+  employee_db
+        |
+        v
+  employees table
+REST operation	HTTP method	SQL operation	SQLAlchemy operation
+Create	POST	INSERT	db.add() + db.commit()
+Read all	GET	SELECT	db.scalars()
+Read one	GET	SELECT	db.get()
+Update	PUT	UPDATE	Modify object + db.commit()
+Delete	DELETE	DELETE	db.delete() + db.commit()
+
+
+14. Cleanup
+Stop containers:
 docker compose stop
+Remove containers and network:
 docker compose down
-```
+The named MySQL volume remains, so records are preserved.
 
-To also delete the lab database volume and its data:
-
-```bash
+To remove the database volume and its data:
 docker compose down -v
-```
 
-Only run the last command when participants intentionally want to reset the database.
+Only run the last command when you intentionally want to reset the practical database.
+15. Fresher-Level Practice Questions
 
----
-
-# Docker Command Quick Reference
-
-| Task | Command |
-|---|---|
-| Docker version | `docker --version` |
-| Engine info | `docker info` |
-| Test Docker | `docker run hello-world` |
-| Download image | `docker pull nginx:alpine` |
-| List images | `docker images` |
-| Build image | `docker build -t app:1.0 .` |
-| List running containers | `docker ps` |
-| List all containers | `docker ps -a` |
-| Run container | `docker run -d --name web -p 8080:80 nginx:alpine` |
-| View logs | `docker logs web` |
-| Open shell | `docker exec -it web sh` |
-| Stop container | `docker stop web` |
-| Remove container | `docker rm web` |
-| Create network | `docker network create lab-net` |
-| List networks | `docker network ls` |
-| Create volume | `docker volume create lab-data` |
-| List volumes | `docker volume ls` |
-| Validate Compose | `docker compose config` |
-| Start Compose | `docker compose up -d` |
-| List Compose services | `docker compose ps` |
-| View Compose logs | `docker compose logs` |
-| Stop Compose | `docker compose stop` |
-| Remove Compose resources | `docker compose down` |
-
-# Common Errors and Troubleshooting
-
-## Docker daemon is not running
-Start Docker Desktop on Windows, wait until it is ready, or check Docker Engine service status on Linux.
-
-## Port is already allocated
-Choose another host port:
-
-```bash
-docker run -d --name api-demo -p 127.0.0.1:8001:8000 fastapi-demo:1.0
-```
-
-Then browse to `http://localhost:8001`.
-
-## Container exits immediately
-Check:
-
-```bash
-docker ps -a
-docker logs <container-name>
-```
-
-A container stops when its main process exits or fails.
-
-## FastAPI works locally but not through Docker
-Check:
-- Uvicorn listens on `0.0.0.0`.
-- Container port is correct.
-- Host-to-container port mapping is correct.
-- Logs show no startup error.
-
-## Client cannot reach another container
-Check both containers share a network, use the service/container name rather than `localhost`, and verify the target service is listening on the expected port.
-
-## Database data disappears
-Check whether the database uses a named volume or bind mount. Data written only to the container writable layer is not durable after container removal.
-
-## Compose YAML error
-Check indentation, service names under `services:`, file name and validate:
-
-```bash
-docker compose config
-```
+1. What is SQLAlchemy?
+2. What is ORM?
+3. Why do we create models.py?
+4. What is the purpose of database.py?
+5. What is the difference between db.add() and db.commit()?
+6. Why do we use db.refresh()?
+7. What is the purpose of Depends(get_db)?
+8. What is the difference between POST and PUT?
+9. Why does the database hostname use db instead of localhost?
+10. What happens to MySQL records when we remove a container but retain its named volume?
+16. Key Learning Points
+Concept	What participants learn
+FastAPI	Creating REST endpoints
+POST	Inserting data
+GET	Retrieving data
+PUT	Updating data
+DELETE	Removing data
+Pydantic	Validating request data
+SQLAlchemy	Working with database tables using Python objects
+MySQL	Persisting employee records
+Dockerfile	Building the API image
+Docker Compose	Running API and database together
+Docker network	Connecting containers using service names
+Docker volume	Preserving database data
 
